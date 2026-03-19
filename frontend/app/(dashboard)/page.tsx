@@ -3,6 +3,7 @@ import { StatsBar } from "./_components/StatsBar";
 import { TrendingTable } from "./_components/TrendingTable";
 import { Skeleton } from "@/components/ui/skeleton";
 
+// Server-side env var (no NEXT_PUBLIC_ prefix needed)
 const API_BASE = process.env.API_URL || "http://localhost:8000";
 
 async function getInitialData() {

@@ -18,13 +18,19 @@ export class ApiError extends Error {
 async function fetchApi<T>(path: string): Promise<ApiResponse<T>> {
   const res = await fetch(`${API_BASE}${path}`);
   if (!res.ok) {
-    const body = await res.json();
-    throw new ApiError(body.error);
+    let errorBody;
+    try {
+      const body = await res.json();
+      errorBody = body.error;
+    } catch {
+      errorBody = { code: "NETWORK_ERROR", message: res.statusText || "Request failed" };
+    }
+    throw new ApiError(errorBody);
   }
   return res.json();
 }
 
-export async function fetchTrending(period: string = "7d") {
+export async function fetchTrending(period: string = "30d") {
   return fetchApi<TrendingData>(`/api/trending?period=${period}`);
 }
 

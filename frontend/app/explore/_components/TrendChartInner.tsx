@@ -28,12 +28,13 @@ export function TrendChartInner({ data, metric, colors }: TrendChartInnerProps) 
   }
   const periods = Array.from(periodSet).sort();
 
-  // Build chart data: [{period, keyword1: value, keyword2: value, ...}]
+  // Build chart data: [{period, keyword1: value | null, keyword2: value | null, ...}]
+  // Use null (not 0) for missing periods so gaps are rendered as breaks, not zero values.
   const chartData = periods.map((period) => {
-    const row: Record<string, string | number> = { period };
+    const row: Record<string, string | number | null> = { period };
     for (const result of data) {
       const point = result.series.find((s) => s.period === period);
-      row[result.keyword] = point != null ? point[metric] : 0;
+      row[result.keyword] = point != null ? point[metric] : null;
     }
     return row;
   });
@@ -74,6 +75,7 @@ export function TrendChartInner({ data, metric, colors }: TrendChartInnerProps) 
             strokeWidth={2}
             dot={false}
             activeDot={{ r: 4 }}
+            connectNulls={false}
           />
         ))}
       </LineChart>

@@ -1,44 +1,55 @@
 "use client";
 
-import { useQueryStates, parseAsString, parseAsInteger } from "nuqs";
+import { useQueryStates } from "nuqs";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { searchParsers } from "../_lib/search-params";
 
 const CURRENT_YEAR = new Date().getFullYear();
 
-const parsers = {
-  keyword1: parseAsString.withDefault(""),
-  keyword2: parseAsString.withDefault(""),
-  keyword3: parseAsString.withDefault(""),
-  keyword4: parseAsString.withDefault(""),
-  keyword5: parseAsString.withDefault(""),
-  start_year: parseAsInteger.withDefault(2010),
-  end_year: parseAsInteger.withDefault(CURRENT_YEAR),
-  granularity: parseAsString.withDefault("yearly"),
-};
+const KEYWORD_LABELS = [
+  "Keyword 1",
+  "Keyword 2",
+  "Keyword 3",
+  "Keyword 4",
+  "Keyword 5",
+];
 
 export function SearchForm() {
-  const [params, setParams] = useQueryStates(parsers, { shallow: false });
+  const [params, setParams] = useQueryStates(searchParsers, { shallow: false });
 
-  const keywordFields = [
-    { key: "keyword1" as const, label: "Keyword 1" },
-    { key: "keyword2" as const, label: "Keyword 2" },
-    { key: "keyword3" as const, label: "Keyword 3" },
-    { key: "keyword4" as const, label: "Keyword 4" },
-    { key: "keyword5" as const, label: "Keyword 5" },
-  ];
+  // Split the single comma-separated string into an array of 5 slots
+  const keywordSlots = (() => {
+    const parts = params.keywords.split(",").map((k) => k.trim());
+    const slots: string[] = [];
+    for (let i = 0; i < 5; i++) {
+      slots.push(parts[i] ?? "");
+    }
+    return slots;
+  })();
+
+  function handleKeywordChange(index: number, value: string) {
+    const updated = [...keywordSlots];
+    updated[index] = value;
+    // Collapse to a comma-separated string, dropping trailing empty slots
+    const joined = updated
+      .map((k) => k.trim())
+      .join(",")
+      .replace(/,+$/, "");
+    setParams({ keywords: joined || null });
+  }
 
   return (
     <div className="rounded-lg border border-[#30363d] bg-[#161b22] p-4 space-y-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        {keywordFields.map(({ key, label }) => (
-          <div key={key} className="space-y-1">
+        {KEYWORD_LABELS.map((label, idx) => (
+          <div key={label} className="space-y-1">
             <label className="text-xs text-[#f0f6fc]/50">{label}</label>
             <Input
               type="text"
               placeholder={label}
-              value={params[key]}
-              onChange={(e) => setParams({ [key]: e.target.value || null })}
+              value={keywordSlots[idx]}
+              onChange={(e) => handleKeywordChange(idx, e.target.value)}
             />
           </div>
         ))}

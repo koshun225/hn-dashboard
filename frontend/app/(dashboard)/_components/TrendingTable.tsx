@@ -52,6 +52,7 @@ export function TrendingTable({
     queryKey: queryKeys.trending(period),
     queryFn: () => fetchTrending(period).then((r) => r.data),
     initialData: period === initialPeriod ? initialData : undefined,
+    initialDataUpdatedAt: period === initialPeriod ? Date.now() : undefined,
   });
 
   const keywords = data?.keywords ?? [];

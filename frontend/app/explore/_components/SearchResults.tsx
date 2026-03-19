@@ -1,37 +1,23 @@
 "use client";
 
-import { useQueryStates, parseAsString, parseAsInteger } from "nuqs";
+import { useQueryStates } from "nuqs";
 import { useQueries } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TrendChart } from "./TrendChart";
 import { fetchSearch } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
+import { searchParsers } from "../_lib/search-params";
 import type { SearchResult } from "@/lib/types";
 
-const CURRENT_YEAR = new Date().getFullYear();
-
-const parsers = {
-  keyword1: parseAsString.withDefault(""),
-  keyword2: parseAsString.withDefault(""),
-  keyword3: parseAsString.withDefault(""),
-  keyword4: parseAsString.withDefault(""),
-  keyword5: parseAsString.withDefault(""),
-  start_year: parseAsInteger.withDefault(2010),
-  end_year: parseAsInteger.withDefault(CURRENT_YEAR),
-  granularity: parseAsString.withDefault("yearly"),
-};
-
 export function SearchResults() {
-  const [params] = useQueryStates(parsers);
+  const [params] = useQueryStates(searchParsers);
 
-  const keywords = [
-    params.keyword1,
-    params.keyword2,
-    params.keyword3,
-    params.keyword4,
-    params.keyword5,
-  ].filter((kw) => kw.trim().length > 0);
+  // Split comma-separated string and filter empty entries
+  const keywords = params.keywords
+    .split(",")
+    .map((k) => k.trim())
+    .filter((k) => k.length > 0);
 
   const results = useQueries({
     queries: keywords.map((keyword) => ({
