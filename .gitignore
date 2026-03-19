@@ -2,3 +2,19 @@
 .superpowers/
 data/cache/
 .duckdb_extensions/
+.playwright-browsers/
+.claude/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+
+# Node.js / Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/.env*.local
+
+# Data
+data/
