@@ -1,6 +1,6 @@
 """Trending API route for the HN Dashboard backend.
 
-Provides ``GET /api/trending?period=7d`` which returns pre-computed
+Provides ``GET /api/trending?period=30d`` which returns pre-computed
 trending keyword data for the requested time period.
 """
 
@@ -26,20 +26,20 @@ from hn_dashboard.models.responses import (
 router = APIRouter(prefix="/api")
 
 _CACHE_CONTROL = "public, max-age=3600, stale-while-revalidate=86400"
-_VALID_PERIODS = frozenset({"7d", "30d", "90d", "1y"})
+_VALID_PERIODS = frozenset({"30d", "90d", "1y"})
 _NO_BATCH_SENTINEL = "never"
 
 
 @router.get("/trending", response_model=TrendingResponse)
 def get_trending(
-    period: str = Query(default="7d", description="Time period: 7d, 30d, 90d, or 1y"),
+    period: str = Query(default="30d", description="Time period: 30d, 90d, or 1y"),
     cache_store: CacheStore = Depends(get_cache_store),
 ) -> JSONResponse:
     """Return trending keywords for the requested period.
 
     Args:
-        period: One of ``7d``, ``30d``, ``90d``, ``1y``.  Defaults to
-            ``7d``.
+        period: One of ``30d``, ``90d``, ``1y``.  Defaults to
+            ``30d``.
 
     Raises:
         :class:`~hn_dashboard.exceptions.ApiException` 400 when *period*

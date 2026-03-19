@@ -49,6 +49,7 @@ KEYWORDS: list[str] = [
 # Period name → (current window in years, previous window in years relative
 # to the current window start).  The current window ends at the present year.
 PERIODS: dict[str, dict[str, int]] = {
+    "30d": {"current_years": 1, "previous_years": 1},
     "90d": {"current_years": 1, "previous_years": 1},
     "1y": {"current_years": 1, "previous_years": 1},
 }
@@ -65,14 +66,18 @@ def _year_ranges_for_period(period: str, reference_year: int) -> tuple[int, int,
     """Return (cur_start, cur_end, prev_start, prev_end) year bounds for a period.
 
     Args:
-        period: Period label, one of ``"90d"`` or ``"1y"``.
+        period: Period label, one of ``"30d"``, ``"90d"`` or ``"1y"``.
         reference_year: The current calendar year used as the anchor.
 
     Returns:
         Four-tuple of integer years:
         ``(current_start, current_end, previous_start, previous_end)``.
     """
-    if period == "90d":
+    if period == "30d":
+        # Current period: this year; previous period: last year
+        # Uses data/ partition with date filter (today/ partition does not exist)
+        return reference_year, reference_year, reference_year - 1, reference_year - 1
+    elif period == "90d":
         # Current period: this year; previous period: last year
         return reference_year, reference_year, reference_year - 1, reference_year - 1
     elif period == "1y":
@@ -147,7 +152,7 @@ def build_cache() -> None:
     parquet_path = settings.hn_parquet_path
     reference_year = datetime.datetime.now(tz=datetime.timezone.utc).year
 
-    trending_90d: list[dict[str, Any]] = []
+    trending_30d: list[dict[str, Any]] = []
 
     for period in PERIODS:
         log.info("period.start", period=period)
@@ -199,14 +204,14 @@ def build_cache() -> None:
         cache_store.set_trending(period, trending)
         log.info("period.done", period=period, trending_count=len(trending))
 
-        if period == "90d":
-            trending_90d = trending
+        if period == "30d":
+            trending_30d = trending
 
     # ------------------------------------------------------------------
     # Compute and store global stats
     # ------------------------------------------------------------------
-    trending_up_count = sum(1 for t in trending_90d if t["direction"] == "up")
-    top_keyword = trending_90d[0]["keyword"] if trending_90d else ""
+    trending_up_count = sum(1 for t in trending_30d if t["direction"] == "up")
+    top_keyword = trending_30d[0]["keyword"] if trending_30d else ""
 
     cache_store.set_stats(
         {

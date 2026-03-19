@@ -9,18 +9,18 @@ async function getInitialData() {
   try {
     const [statsRes, trendingRes] = await Promise.all([
       fetch(`${API_BASE}/api/stats`, { next: { revalidate: 3600 } }),
-      fetch(`${API_BASE}/api/trending?period=7d`, { next: { revalidate: 3600 } }),
+      fetch(`${API_BASE}/api/trending?period=30d`, { next: { revalidate: 3600 } }),
     ]);
     return {
       stats: statsRes.ok ? await statsRes.json() : { data: {} },
       trending: trendingRes.ok
         ? await trendingRes.json()
-        : { data: { keywords: [], query: { period: "7d" } } },
+        : { data: { keywords: [], query: { period: "30d" } } },
     };
   } catch {
     return {
       stats: { data: {} },
-      trending: { data: { keywords: [], query: { period: "7d" } } },
+      trending: { data: { keywords: [], query: { period: "30d" } } },
     };
   }
 }
@@ -33,7 +33,7 @@ export default async function DashboardPage() {
         <StatsBar data={stats.data} />
       </Suspense>
       <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-        <TrendingTable initialData={trending.data} initialPeriod="7d" />
+        <TrendingTable initialData={trending.data} initialPeriod="30d" />
       </Suspense>
     </main>
   );

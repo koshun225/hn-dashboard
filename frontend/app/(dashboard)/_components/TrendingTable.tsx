@@ -11,7 +11,6 @@ import { queryKeys } from "@/lib/query-keys";
 import type { TrendingData, Direction } from "@/lib/types";
 
 const PERIODS = [
-  { value: "7d", label: "7d" },
   { value: "30d", label: "30d" },
   { value: "90d", label: "90d" },
   { value: "1y", label: "1y" },
@@ -43,7 +42,7 @@ interface TrendingTableProps {
 
 export function TrendingTable({
   initialData,
-  initialPeriod = "7d",
+  initialPeriod = "30d",
 }: TrendingTableProps) {
   const [period, setPeriod] = useQueryState("period", {
     defaultValue: initialPeriod,
