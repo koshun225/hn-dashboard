@@ -43,14 +43,16 @@ def health(
     # Probe SQLite by asking the cache store for metadata.
     try:
         cache_store.get_metadata("__health_probe__")
-        sqlite_status = "ok"
+        sqlite_status = "available"
     except Exception:
-        sqlite_status = "error"
+        sqlite_status = "unavailable"
 
     last_batch_at: str | None = cache_store.get_metadata("last_batch_at")
 
-    overall = "ok" if sqlite_status == "ok" else "error"
-    status_code = 200 if overall == "ok" else 503
+    sqlite_ok = sqlite_status == "available"
+    degraded = not sqlite_ok or not duckdb_extension_loaded
+    overall = "ok" if not degraded else "degraded"
+    status_code = 200 if not degraded else 503
 
     body = HealthResponse(
         status=overall,

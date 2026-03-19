@@ -106,8 +106,6 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # ------------------------------------------------------------------
     # Shutdown
     # ------------------------------------------------------------------
-    if cache_store._conn is not None:
-        cache_store._conn.close()
-        cache_store._conn = None
+    cache_store.close()
 
     logger.info("HN Dashboard backend stopped")

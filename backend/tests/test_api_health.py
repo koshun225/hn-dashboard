@@ -54,12 +54,12 @@ class TestHealthEndpoint:
         data = client.get("/api/health").json()
         # Must parse without errors
         model = HealthResponse(**data)
-        assert model.status in ("ok", "error")
+        assert model.status in ("ok", "degraded")
 
-    def test_health_sqlite_is_ok_string(self, client: TestClient):
+    def test_health_sqlite_is_available_string(self, client: TestClient):
         """SQLite is available in test environment."""
         data = client.get("/api/health").json()
-        assert data["sqlite"] == "ok"
+        assert data["sqlite"] == "available"
 
 
 class TestHealthDeepEndpoint:

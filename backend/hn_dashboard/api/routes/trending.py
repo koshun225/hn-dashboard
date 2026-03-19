@@ -27,7 +27,6 @@ router = APIRouter(prefix="/api")
 
 _CACHE_CONTROL = "public, max-age=3600, stale-while-revalidate=86400"
 _VALID_PERIODS = frozenset({"30d", "90d", "1y"})
-_NO_BATCH_SENTINEL = "never"
 
 
 @router.get("/trending", response_model=TrendingResponse)
@@ -84,7 +83,7 @@ def get_trending(
         ),
         meta=ApiMeta(
             generated_at=generated_at,
-            data_updated_at=last_batch_at or _NO_BATCH_SENTINEL,
+            data_updated_at=last_batch_at,
             cache_hit=bool(raw_keywords),
             stale_fallback=False,
             query_duration_ms=duration_ms,

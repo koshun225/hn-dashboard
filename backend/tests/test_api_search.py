@@ -32,7 +32,7 @@ class TestSearchValidation:
     def test_missing_keywords_error_code(self, client: TestClient):
         body = client.get("/api/search").json()
         assert "error" in body
-        assert body["error"]["code"] == "MISSING_KEYWORDS"
+        assert body["error"]["code"] == "KEYWORD_EMPTY"
 
     def test_empty_keywords_string_returns_400(self, client: TestClient):
         response = client.get("/api/search?keywords=")
@@ -60,6 +60,10 @@ class TestSearchValidation:
         # Use URL encoding for a control character (ASCII 0x01)
         response = client.get("/api/search?keywords=ai%01react")
         assert response.status_code == 400
+
+    def test_control_chars_in_keyword_error_code(self, client: TestClient):
+        body = client.get("/api/search?keywords=ai%01react").json()
+        assert body["error"]["code"] == "KEYWORD_INVALID_CHARS"
 
     def test_invalid_granularity_returns_400(self, client: TestClient):
         response = client.get("/api/search?keywords=ai&granularity=daily")

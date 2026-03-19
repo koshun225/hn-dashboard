@@ -42,14 +42,15 @@ class CacheStore:
     # ------------------------------------------------------------------
 
     def _get_conn(self) -> sqlite3.Connection:
-        """Return (and lazily create) the shared SQLite connection."""
+        """Return the shared SQLite connection.
+
+        Raises:
+            RuntimeError: If :meth:`init_db` has not been called yet.
+        """
         if self._conn is None:
-            self._db_path.parent.mkdir(parents=True, exist_ok=True)
-            self._conn = sqlite3.connect(
-                str(self._db_path),
-                check_same_thread=False,
+            raise RuntimeError(
+                "CacheStore connection is not initialised. Call init_db() first."
             )
-            self._conn.row_factory = sqlite3.Row
         return self._conn
 
     # ------------------------------------------------------------------
@@ -57,11 +58,20 @@ class CacheStore:
     # ------------------------------------------------------------------
 
     def init_db(self) -> None:
-        """Create tables and enable WAL journal mode.
+        """Open the SQLite connection, create tables, and enable WAL mode.
 
-        Safe to call multiple times (uses ``CREATE TABLE IF NOT EXISTS``).
+        Eagerly establishes the connection so that all subsequent calls
+        to :meth:`_get_conn` are race-free.  Safe to call multiple times
+        (uses ``CREATE TABLE IF NOT EXISTS``).
         """
-        conn = self._get_conn()
+        if self._conn is None:
+            self._db_path.parent.mkdir(parents=True, exist_ok=True)
+            self._conn = sqlite3.connect(
+                str(self._db_path),
+                check_same_thread=False,
+            )
+            self._conn.row_factory = sqlite3.Row
+        conn = self._conn
         with self._lock:
             conn.executescript(
                 """
@@ -74,6 +84,7 @@ class CacheStore:
                     end_year     INTEGER NOT NULL,
                     data         TEXT NOT NULL,
                     expires_at   REAL NOT NULL,
+                    created_at   TEXT DEFAULT (datetime('now')),
                     PRIMARY KEY (keyword, granularity, start_year, end_year)
                 );
 

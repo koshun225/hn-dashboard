@@ -84,7 +84,7 @@ async def _search_single_keyword(
         return keyword, cached, True, False
 
     # 2. Run DuckDB query in thread pool (blocking I/O).
-    loop = asyncio.get_event_loop()
+    loop = asyncio.get_running_loop()
     try:
         data: list[dict[str, Any]] = await loop.run_in_executor(
             _executor,
@@ -114,9 +114,9 @@ async def _search_single_keyword(
 async def search(
     request: Request,
     keywords: str | None = Query(default=None, description="Comma-separated keywords"),
-    start_year: int = Query(default=2006, ge=1, description="Inclusive start year"),
-    end_year: int = Query(
-        default=2026, description="Inclusive end year (defaults to current year)"
+    start_year: int = Query(default=2006, description="Inclusive start year"),
+    end_year: int | None = Query(
+        default=None, description="Inclusive end year (defaults to current year)"
     ),
     granularity: str = Query(default="yearly", description="yearly or monthly"),
     cache_store: CacheStore = Depends(get_cache_store),
@@ -141,12 +141,19 @@ async def search(
     t0 = time.monotonic()
 
     # ------------------------------------------------------------------
+    # Resolve end_year default dynamically
+    # ------------------------------------------------------------------
+    current_year = datetime.now(timezone.utc).year
+    if end_year is None:
+        end_year = current_year
+
+    # ------------------------------------------------------------------
     # Validate: keywords present
     # ------------------------------------------------------------------
     if keywords is None or not keywords.strip():
         raise ApiException(
             status_code=400,
-            code="MISSING_KEYWORDS",
+            code="KEYWORD_EMPTY",
             message="The 'keywords' query parameter is required.",
             param="keywords",
         )
@@ -157,7 +164,7 @@ async def search(
     if not keyword_list:
         raise ApiException(
             status_code=400,
-            code="MISSING_KEYWORDS",
+            code="KEYWORD_EMPTY",
             message="At least one non-empty keyword is required.",
             param="keywords",
         )
@@ -189,7 +196,7 @@ async def search(
         if _has_control_chars(kw):
             raise ApiException(
                 status_code=400,
-                code="INVALID_KEYWORD",
+                code="KEYWORD_INVALID_CHARS",
                 message="Keywords must not contain control characters.",
                 param="keywords",
             )
@@ -224,6 +231,14 @@ async def search(
             message="end_year must be >= start_year.",
             param="end_year",
             details={"start_year": start_year, "end_year": end_year},
+        )
+    if end_year > current_year:
+        raise ApiException(
+            status_code=400,
+            code="INVALID_YEAR_RANGE",
+            message=f"end_year must be <= current year ({current_year}).",
+            param="end_year",
+            details={"max_end_year": current_year, "end_year": end_year},
         )
 
     # ------------------------------------------------------------------
@@ -277,7 +292,7 @@ async def search(
         ),
         meta=ApiMeta(
             generated_at=generated_at,
-            data_updated_at=last_batch_at or "never",
+            data_updated_at=last_batch_at,
             cache_hit=any_cache_hit,
             stale_fallback=any_stale,
             query_duration_ms=duration_ms,

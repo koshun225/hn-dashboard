@@ -31,7 +31,7 @@ class ApiMeta(BaseModel):
     """
 
     generated_at: str
-    data_updated_at: str
+    data_updated_at: str | None = None
     cache_hit: bool
     stale_fallback: bool
     query_duration_ms: int

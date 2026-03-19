@@ -11,16 +11,19 @@ Creates and configures the :class:`fastapi.FastAPI` instance with:
 from __future__ import annotations
 
 import duckdb
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from slowapi import Limiter, _rate_limit_exceeded_handler
+from fastapi.responses import JSONResponse
+from slowapi import Limiter
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
 
 from hn_dashboard.config import settings
 from hn_dashboard.exceptions import (
     ApiException,
+    ApiErrorDetail,
+    ApiErrorResponse,
     api_exception_handler,
     duckdb_exception_handler,
     general_exception_handler,
@@ -33,6 +36,32 @@ from hn_dashboard.api.routes.trending import router as trending_router
 from hn_dashboard.lifespan import lifespan
 
 limiter = Limiter(key_func=get_remote_address)
+
+
+async def _rate_limit_exceeded_handler(
+    request: Request, exc: RateLimitExceeded
+) -> JSONResponse:
+    """Return a unified error envelope with a ``Retry-After`` header."""
+    retry_after: str | None = None
+    if hasattr(exc, "retry_after"):
+        retry_after = str(exc.retry_after)
+
+    body = ApiErrorResponse(
+        error=ApiErrorDetail(
+            code="RATE_LIMITED",
+            message=f"Rate limit exceeded: {exc.detail}",
+        )
+    )
+    headers: dict[str, str] = {}
+    if retry_after is not None:
+        headers["Retry-After"] = retry_after
+
+    return JSONResponse(
+        status_code=429,
+        content=body.model_dump(),
+        headers=headers or None,
+    )
+
 
 app = FastAPI(
     title="HN Trend Dashboard API",
