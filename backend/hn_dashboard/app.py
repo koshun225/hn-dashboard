@@ -23,6 +23,7 @@ from hn_dashboard.exceptions import (
     general_exception_handler,
     validation_exception_handler,
 )
+from hn_dashboard.api.routes.health import router as health_router
 from hn_dashboard.lifespan import lifespan
 
 app = FastAPI(
@@ -51,3 +52,9 @@ app.add_exception_handler(ApiException, api_exception_handler)
 app.add_exception_handler(RequestValidationError, validation_exception_handler)
 app.add_exception_handler(duckdb.Error, duckdb_exception_handler)
 app.add_exception_handler(Exception, general_exception_handler)
+
+# ---------------------------------------------------------------------------
+# Routers
+# ---------------------------------------------------------------------------
+
+app.include_router(health_router)
