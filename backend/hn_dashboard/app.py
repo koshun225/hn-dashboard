@@ -1,0 +1,53 @@
+"""FastAPI application factory for the HN Dashboard backend.
+
+Creates and configures the :class:`fastapi.FastAPI` instance with:
+
+* :mod:`hn_dashboard.lifespan` context manager for startup/shutdown.
+* :class:`starlette.middleware.cors.CORSMiddleware` with settings from
+  :data:`hn_dashboard.config.settings`.
+* All four exception handlers from :mod:`hn_dashboard.exceptions`.
+"""
+
+from __future__ import annotations
+
+import duckdb
+from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+
+from hn_dashboard.config import settings
+from hn_dashboard.exceptions import (
+    ApiException,
+    api_exception_handler,
+    duckdb_exception_handler,
+    general_exception_handler,
+    validation_exception_handler,
+)
+from hn_dashboard.lifespan import lifespan
+
+app = FastAPI(
+    title="HN Trend Dashboard API",
+    version="2.0.0",
+    lifespan=lifespan,
+)
+
+# ---------------------------------------------------------------------------
+# Middleware
+# ---------------------------------------------------------------------------
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=False,
+    allow_methods=["GET"],
+    allow_headers=["Content-Type", "Accept"],
+)
+
+# ---------------------------------------------------------------------------
+# Exception handlers
+# ---------------------------------------------------------------------------
+
+app.add_exception_handler(ApiException, api_exception_handler)
+app.add_exception_handler(RequestValidationError, validation_exception_handler)
+app.add_exception_handler(duckdb.Error, duckdb_exception_handler)
+app.add_exception_handler(Exception, general_exception_handler)
