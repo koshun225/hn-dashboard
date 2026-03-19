@@ -213,12 +213,32 @@ def build_cache() -> None:
     trending_up_count = sum(1 for t in trending_30d if t["direction"] == "up")
     top_keyword = trending_30d[0]["keyword"] if trending_30d else ""
 
-    cache_store.set_stats(
-        {
-            "trending_up_count": str(trending_up_count),
-            "top_keyword": top_keyword,
-        }
-    )
+    total_posts: int | None = None
+    try:
+        conn = duckdb_client._create_connection()
+        try:
+            row = conn.execute(
+                "SELECT COUNT(*) FROM read_parquet(?) WHERE type = 1",
+                [parquet_path],
+            ).fetchone()
+            if row is not None:
+                total_posts = int(row[0])
+        finally:
+            conn.close()
+    except Exception as exc:
+        log.warning("stats.total_posts_failed", error=str(exc))
+
+    data_since = "2006"
+
+    stats: dict[str, str] = {
+        "trending_up_count": str(trending_up_count),
+        "top_keyword": top_keyword,
+        "data_since": data_since,
+    }
+    if total_posts is not None:
+        stats["total_posts"] = str(total_posts)
+
+    cache_store.set_stats(stats)
 
     # ------------------------------------------------------------------
     # Metadata: record batch completion timestamp

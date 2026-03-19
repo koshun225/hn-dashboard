@@ -260,14 +260,15 @@ class HealthDeepResponse(BaseModel):
     Attempts a live DuckDB remote query and reports timing.
 
     Attributes:
-        status: Overall status (``"ok"`` or ``"error"``).
-        duckdb_remote_query: Whether the remote DuckDB query succeeded.
+        status: Overall status (``"ok"`` or ``"degraded"``).
+        duckdb_remote_query: Availability string for the remote DuckDB
+            query (``"available"`` or ``"unavailable"``).
         query_duration_ms: Measured query latency in ms, or ``None`` on
             failure.
         error: Error message if the query failed, otherwise ``None``.
     """
 
     status: str
-    duckdb_remote_query: bool
+    duckdb_remote_query: str
     query_duration_ms: int | None = None
     error: str | None = None

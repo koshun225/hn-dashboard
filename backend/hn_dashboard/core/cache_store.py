@@ -18,6 +18,7 @@ import json
 import sqlite3
 import threading
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -98,13 +99,15 @@ class CacheStore:
                     change_pct   REAL,
                     direction    TEXT,
                     sparkline    TEXT,
+                    built_at     TEXT NOT NULL,
                     sort_order   INTEGER NOT NULL DEFAULT 0,
                     PRIMARY KEY (period, keyword)
                 );
 
                 CREATE TABLE IF NOT EXISTS stats (
-                    key   TEXT PRIMARY KEY,
-                    value TEXT NOT NULL
+                    key      TEXT PRIMARY KEY,
+                    value    TEXT NOT NULL,
+                    built_at TEXT NOT NULL
                 );
 
                 CREATE TABLE IF NOT EXISTS metadata (
@@ -269,6 +272,7 @@ class CacheStore:
                 ``direction``, and ``sparkline``.
         """
         conn = self._get_conn()
+        built_at = datetime.now(timezone.utc).isoformat()
         with self._lock:
             conn.execute("DELETE FROM trending WHERE period = ?", (period,))
             for idx, kw in enumerate(keywords):
@@ -276,8 +280,8 @@ class CacheStore:
                     """
                     INSERT INTO trending
                         (period, keyword, post_count, change_pct,
-                         direction, sparkline, sort_order)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                         direction, sparkline, built_at, sort_order)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         period,
@@ -286,6 +290,7 @@ class CacheStore:
                         kw.get("change_pct"),
                         kw.get("direction"),
                         json.dumps(kw.get("sparkline", [])),
+                        built_at,
                         idx,
                     ),
                 )
@@ -313,11 +318,12 @@ class CacheStore:
             stats: Mapping of stat key to string value.
         """
         conn = self._get_conn()
+        built_at = datetime.now(timezone.utc).isoformat()
         with self._lock:
             for key, value in stats.items():
                 conn.execute(
-                    "INSERT OR REPLACE INTO stats (key, value) VALUES (?, ?)",
-                    (key, value),
+                    "INSERT OR REPLACE INTO stats (key, value, built_at) VALUES (?, ?, ?)",
+                    (key, value, built_at),
                 )
             conn.commit()
 

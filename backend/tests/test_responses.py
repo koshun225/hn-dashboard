@@ -350,7 +350,7 @@ class TestHealthDeepResponse:
     def test_ok_construction(self):
         h = HealthDeepResponse(
             status="ok",
-            duckdb_remote_query=True,
+            duckdb_remote_query="available",
             query_duration_ms=150,
         )
         assert h.error is None
@@ -358,8 +358,8 @@ class TestHealthDeepResponse:
 
     def test_error_construction(self):
         h = HealthDeepResponse(
-            status="error",
-            duckdb_remote_query=False,
+            status="degraded",
+            duckdb_remote_query="unavailable",
             query_duration_ms=None,
             error="connection refused",
         )
@@ -368,7 +368,7 @@ class TestHealthDeepResponse:
 
     def test_missing_required_raises(self):
         with pytest.raises(ValidationError):
-            HealthDeepResponse(duckdb_remote_query=True)
+            HealthDeepResponse(duckdb_remote_query="available")
 
 
 # ---------------------------------------------------------------------------

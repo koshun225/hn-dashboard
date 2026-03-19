@@ -77,12 +77,12 @@ class TestHealthDeepEndpoint:
     def test_health_deep_response_has_status_field(self, client: TestClient):
         data = client.get("/api/health/deep").json()
         assert "status" in data
-        assert data["status"] in ("ok", "error")
+        assert data["status"] in ("ok", "degraded")
 
     def test_health_deep_response_has_duckdb_remote_query(self, client: TestClient):
         data = client.get("/api/health/deep").json()
         assert "duckdb_remote_query" in data
-        assert isinstance(data["duckdb_remote_query"], bool)
+        assert data["duckdb_remote_query"] in ("available", "unavailable")
 
     def test_health_deep_response_has_query_duration_ms(self, client: TestClient):
         data = client.get("/api/health/deep").json()
@@ -104,4 +104,4 @@ class TestHealthDeepEndpoint:
 
         data = client.get("/api/health/deep").json()
         model = HealthDeepResponse(**data)
-        assert model.status in ("ok", "error")
+        assert model.status in ("ok", "degraded")

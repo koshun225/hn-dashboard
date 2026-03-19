@@ -83,8 +83,8 @@ def health_deep(
     success, duration_ms = client.health_check_deep(settings.hn_parquet_path)
 
     body = HealthDeepResponse(
-        status="ok" if success else "error",
-        duckdb_remote_query=success,
+        status="ok" if success else "degraded",
+        duckdb_remote_query="available" if success else "unavailable",
         query_duration_ms=duration_ms if success else None,
         error=None if success else "Remote DuckDB query failed.",
     )

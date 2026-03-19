@@ -17,8 +17,12 @@ class Settings(BaseSettings):
     @classmethod
     def parse_cors_origins(cls, v):
         if isinstance(v, str):
-            return [origin.strip() for origin in v.split(",")]
-        return v
+            parsed = [origin.strip() for origin in v.split(",")]
+        else:
+            parsed = v
+        if "*" in parsed:
+            raise ValueError("Wildcard '*' is not allowed in CORS_ORIGINS")
+        return parsed
 
     model_config = {"env_prefix": "", "env_file": ".env"}
 
