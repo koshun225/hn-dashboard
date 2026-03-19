@@ -1,7 +1,8 @@
-export default function Home() {
+export default function DashboardPage() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-between p-24">
-      <h1 className="text-4xl font-bold">HN Trend Dashboard</h1>
+    <main className="mx-auto max-w-7xl px-4 py-6">
+      <h1 className="text-2xl font-bold">Dashboard</h1>
+      <p className="text-[#f0f6fc]/50 mt-2">Loading...</p>
     </main>
   );
 }
