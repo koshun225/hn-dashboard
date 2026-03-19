@@ -8,6 +8,7 @@ import duckdb
 import pandas as pd
 
 CACHE_DIR = Path("data/cache")
+DUCKDB_EXT_DIR = Path(".duckdb_extensions")
 HN_PARQUET = "hf://datasets/open-index/hacker-news/data/*/*.parquet"
 
 KEYWORDS = [
@@ -37,7 +38,7 @@ SELECT
   COUNT(*) AS post_count,
   AVG(score) AS avg_score
 FROM read_parquet($1)
-WHERE type = 'story'
+WHERE type = 1
   AND LOWER(title) LIKE $2
   AND YEAR(time) BETWEEN $3 AND $4
 GROUP BY year
@@ -51,7 +52,7 @@ SELECT
   COUNT(*) AS post_count,
   AVG(score) AS avg_score
 FROM read_parquet($1)
-WHERE type = 'story'
+WHERE type = 1
   AND LOWER(title) LIKE $2
   AND YEAR(time) BETWEEN $3 AND $4
 GROUP BY year, month
@@ -70,10 +71,11 @@ def cache_key(keyword: str, granularity: str, start: int, end: int) -> str:
 
 def build_cache():
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    DUCKDB_EXT_DIR.mkdir(parents=True, exist_ok=True)
 
-    conn = duckdb.connect()
+    conn = duckdb.connect(config={"extension_directory": str(DUCKDB_EXT_DIR)})
     conn.execute("INSTALL httpfs; LOAD httpfs;")
-    conn.execute("SET query_timeout=60000")
+    conn.execute("SET http_timeout=60000")
 
     total = len(KEYWORDS) * 2
     count = 0

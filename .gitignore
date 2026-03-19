@@ -1,3 +1,4 @@
 .deps/
 .superpowers/
 data/cache/
+.duckdb_extensions/

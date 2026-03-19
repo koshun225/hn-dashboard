@@ -11,6 +11,9 @@ import streamlit as st
 CACHE_DIR = Path("data/cache")
 CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
+DUCKDB_EXT_DIR = Path(".duckdb_extensions")
+DUCKDB_EXT_DIR.mkdir(parents=True, exist_ok=True)
+
 HN_PARQUET = "hf://datasets/open-index/hacker-news/data/*/*.parquet"
 
 QUERY_YEARLY = """
@@ -19,7 +22,7 @@ SELECT
   COUNT(*) AS post_count,
   AVG(score) AS avg_score
 FROM read_parquet($1)
-WHERE type = 'story'
+WHERE type = 1
   AND LOWER(title) LIKE $2
   AND YEAR(time) BETWEEN $3 AND $4
 GROUP BY year
@@ -33,7 +36,7 @@ SELECT
   COUNT(*) AS post_count,
   AVG(score) AS avg_score
 FROM read_parquet($1)
-WHERE type = 'story'
+WHERE type = 1
   AND LOWER(title) LIKE $2
   AND YEAR(time) BETWEEN $3 AND $4
 GROUP BY year, month
@@ -76,9 +79,9 @@ def query_keyword(keyword: str, granularity: str, start: int, end: int) -> pd.Da
     query = QUERY_MONTHLY if granularity == "月次" else QUERY_YEARLY
 
     try:
-        conn = duckdb.connect()
+        conn = duckdb.connect(config={"extension_directory": str(DUCKDB_EXT_DIR)})
         conn.execute("INSTALL httpfs; LOAD httpfs;")
-        conn.execute("SET query_timeout=30000")
+        conn.execute("SET http_timeout=30000")
         df = conn.execute(query, [HN_PARQUET, like_pattern, start, end]).fetchdf()
         conn.close()
     except Exception as e:
