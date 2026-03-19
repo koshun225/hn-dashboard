@@ -14,6 +14,9 @@ import duckdb
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.util import get_remote_address
 
 from hn_dashboard.config import settings
 from hn_dashboard.exceptions import (
@@ -29,11 +32,16 @@ from hn_dashboard.api.routes.stats import router as stats_router
 from hn_dashboard.api.routes.trending import router as trending_router
 from hn_dashboard.lifespan import lifespan
 
+limiter = Limiter(key_func=get_remote_address)
+
 app = FastAPI(
     title="HN Trend Dashboard API",
     version="2.0.0",
     lifespan=lifespan,
 )
+
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 # ---------------------------------------------------------------------------
 # Middleware

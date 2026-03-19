@@ -13,8 +13,10 @@ from datetime import datetime, timezone
 from typing import Any
 
 import duckdb
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse
+from slowapi import Limiter
+from slowapi.util import get_remote_address
 
 from hn_dashboard.config import settings
 from hn_dashboard.core.cache_store import CacheStore
@@ -31,6 +33,8 @@ from hn_dashboard.models.responses import (
 )
 
 router = APIRouter(prefix="/api")
+
+limiter = Limiter(key_func=get_remote_address)
 
 _CACHE_CONTROL = "private, max-age=600"
 _VALID_GRANULARITIES = frozenset({"yearly", "monthly"})
@@ -106,7 +110,9 @@ async def _search_single_keyword(
 
 
 @router.get("/search", response_model=SearchResponse)
+@limiter.limit("10/minute")
 async def search(
+    request: Request,
     keywords: str | None = Query(default=None, description="Comma-separated keywords"),
     start_year: int = Query(default=2006, ge=1, description="Inclusive start year"),
     end_year: int = Query(
