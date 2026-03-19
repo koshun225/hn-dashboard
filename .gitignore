@@ -5,15 +5,22 @@ data/cache/
 .playwright-browsers/
 .claude/
 
-# Python
+# Backend
+backend/data/
+backend/.duckdb_extensions/
 __pycache__/
 *.pyc
+.venv/
+
+# Frontend
+frontend/node_modules/
+frontend/.next/
+
+# Python
 *.pyo
 *.egg-info/
 
 # Node.js / Next.js
-frontend/node_modules/
-frontend/.next/
 frontend/.env*.local
 
 # Data
