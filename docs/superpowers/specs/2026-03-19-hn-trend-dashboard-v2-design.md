@@ -10,7 +10,7 @@ Streamlit MVPからFastAPI + Next.jsへのリアーキテクチャ。トレン�
 
 ### 含むもの
 
-- トレンドキーワードランキング（スパークライン付き、7d/30d/90d/1y切替）
+- トレンドキーワードランキング（スパークライン付き、30d/90d/1y切替）
 - サマリー統計（Total Posts, Trending Up Count, Top Keyword, Data Since）
 - キーワード検索 + トレンドチャート（投稿数・平均スコア推移）
 - 複数キーワード比較（最大5つ同時プロット）
@@ -39,7 +39,7 @@ Next.js Frontend (App Router + ISR)
 FastAPI Backend (+ CORSMiddleware)
   GET /api/health
   GET /api/health/deep
-  GET /api/trending?period=7d|30d|90d|1y
+  GET /api/trending?period=30d|90d|1y
   GET /api/stats
   GET /api/search?keywords=...&start_year=...&end_year=...&granularity=yearly|monthly
         ↓
@@ -134,7 +134,7 @@ Response 503:
 
 ```
 Query params:
-  period: "7d" | "30d" | "90d" | "1y" (default: "7d")
+  period: "30d" | "90d" | "1y" (default: "30d")
 
 Response 200:
 {
@@ -149,7 +149,7 @@ Response 200:
       }
     ],
     "query": {
-      "period": "7d"
+      "period": "30d"
     }
   },
   "meta": { ... }
@@ -184,7 +184,7 @@ Response 200:
 }
 ```
 
-- `trending_up_count`: 直近7日間で `direction = "up"` のキーワード数。バッチジョブで計算。
+- `trending_up_count`: 直近30日間で `direction = "up"` のキーワード数。バッチジョブで計算。
 - `data_since`: 整数（年）。データセットの開始年。
 
 バッチ未実行時: 全値 `null` + `meta.data_updated_at: null`（200）。
@@ -286,6 +286,8 @@ Next.jsフロントエンドとFastAPIバックエンドは異なるオリジン
 
 ## トレンドアルゴリズム
 
+> **検証結果:** `today/` パーティションは存在しないため、フォールバック方針を適用。`7d` を廃止し `30d|90d|1y` で運用。全期間 `data/` パーティションを使用。
+
 ### 前提: データセットパーティション構造の検証
 
 実装着手前に以下のクエリで `today/` パーティションの存在を確認する:
@@ -321,8 +323,7 @@ SELECT * FROM read_parquet('hf://datasets/open-index/hacker-news/today/*/*.parqu
 
 | period | 比較対象 | sparkline要素数 | sparkline各要素 | データソース |
 |---|---|---|---|---|
-| `7d` | 直近7日 vs 前7日 | 7 | 日別投稿数 | `today/` パーティション |
-| `30d` | 直近30日 vs 前30日 | 30 | 日別投稿数 | `today/` パーティション |
+| `30d` | 直近30日 vs 前30日 | 30 | 日別投稿数 | `data/` パーティション (日付フィルタ) |
 | `90d` | 直近3ヶ月 vs 前3ヶ月 | 6 | 月別投稿数 | `data/` パーティション |
 | `1y` | 直近12ヶ月 vs 前12ヶ月 | 12 | 月別投稿数 | `data/` パーティション |
 
@@ -377,7 +378,7 @@ SELECT * FROM read_parquet('hf://datasets/open-index/hacker-news/today/*/*.parqu
 ```
 
 **レンダリング戦略:**
-- `page.tsx` (Server Component, ISR `revalidate: 3600`): `fetch('/api/stats')` と `fetch('/api/trending?period=7d')` を `Promise.all` で並列実行し、初期データを props として子コンポーネントに渡す。
+- `page.tsx` (Server Component, ISR `revalidate: 3600`): `fetch('/api/stats')` と `fetch('/api/trending?period=30d')` を `Promise.all` で並列実行し、初期データを props として子コンポーネントに渡す。
 - `StatsBar` (Server Component): 親から受け取った stats データを表示するのみ。
 - `TrendingTable` (`"use client"`): 初期データは props で受け取り（ISRプリレンダリング）、period タブ切替時に TanStack Query で `/api/trending?period=xxx` をクライアントフェッチする。`?period=30d` のURLパラメータは nuqs で管理し、リロード時に選択状態を復元可能にする。
 - Stats Bar と TrendingTable を別々の `<Suspense>` でラップし、Stats Bar を先に表示する（ストリーミング）。
