@@ -12,7 +12,7 @@ Hacker Newsの全投稿データ（4,700万件超、2006〜現在）を使い、
 
 - キーワードトレンドチャート（投稿数推移 + 平均スコア推移）
 - 複数キーワード比較（最大5つ同時プロット）
-- 期間指定（2006〜2026、スライダー選択）
+- 期間指定（2006〜現在年、スライダー選択）
 - 年次/月次の表示粒度切替（年次がデフォルト）
 - ハイブリッドキャッシュ（事前集計 + オンデマンドクエリ）
 
@@ -51,23 +51,35 @@ hn-dashboard/
 
 ## データアクセス
 
+### DuckDB セットアップ
+
+初回接続時に httpfs 拡張をインストール・ロードする:
+```python
+conn = duckdb.connect()
+conn.execute("INSTALL httpfs; LOAD httpfs;")
+```
+
 ### DuckDBクエリ
 
 ```sql
 SELECT
-  YEAR(timestamp) AS year,
+  YEAR(time) AS year,
   COUNT(*) AS post_count,
   AVG(score) AS avg_score
-FROM 'hf://datasets/open-index/hacker-news/data/**/*.parquet'
-WHERE LOWER(title) LIKE '%{keyword}%'
-  AND YEAR(timestamp) BETWEEN {start_year} AND {end_year}
+FROM 'hf://datasets/open-index/hacker-news/data/*/*.parquet'
+WHERE type = 'story'
+  AND LOWER(title) LIKE $1
+  AND YEAR(time) BETWEEN $2 AND $3
 GROUP BY year
 ORDER BY year
 ```
 
-- 月次の場合は `MONTH(timestamp)` を追加してGROUP BY
+- **パラメータ化クエリ必須**: `conn.execute(query, [f"%{keyword}%", start_year, end_year])` でSQLインジェクションを防止
+- 月次の場合は `MONTH(time)` を追加してGROUP BY
 - `LOWER(title)` で大文字小文字を区別しない検索
+- `type = 'story'` でストーリー投稿のみに限定（コメント・ジョブ・ポール等を除外）
 - 検索対象は `title` のみ（`text` やURLは含めない）
+- クエリタイムアウト: 30秒（DuckDBの `SET query_timeout=30000` で設定）
 
 ### キャッシュ戦略
 
@@ -84,6 +96,21 @@ ORDER BY year
 
 AI, LLM, Python, JavaScript, React, Vue, Rust, Go, Docker, Kubernetes, TypeScript, Machine Learning, GPT, ChatGPT, blockchain
 
+### 事前集計の運用
+
+- `cache_builder.py` はデプロイ前に手動実行
+- 生成されたキャッシュファイル（`data/cache/*.parquet`）はGitリポジトリにコミットする
+- ファイルサイズは15キーワード × 2粒度 × 数KB = 合計100KB未満のため、Gitでの管理に問題なし
+- 更新頻度: 月1回程度、手動で再生成してコミット
+
+### 入力バリデーション
+
+- 空文字・空白のみのキーワードは無視
+- キーワードの最大長: 100文字
+- LIKE ワイルドカード文字（`%`, `_`）はエスケープして扱う
+- 全5フィールドが空の場合: 検索ボタン押下時に「キーワードを1つ以上入力してください」と表示
+- 結果が0件のキーワード: チャート上に表示せず、「"xxx" の検索結果は0件でした」とメッセージ表示
+
 ## UI設計
 
 ### 言語
@@ -94,7 +121,7 @@ AI, LLM, Python, JavaScript, React, Vue, Rust, Go, Docker, Kubernetes, TypeScrip
 
 - タイトル: 「HN Trend Dashboard」
 - キーワード入力: `st.text_input` × 5（空欄は無視）
-- 期間指定: `st.slider` で範囲選択（2006〜2026、デフォルト2010〜2026）
+- 期間指定: `st.slider` で範囲選択（2006〜現在年、デフォルト2010〜現在年）
 - 表示粒度: `st.radio` で「年次」/「月次」切替
 - 検索ボタン: `st.button("検索")`
 
