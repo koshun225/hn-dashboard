@@ -363,3 +363,13 @@ class CacheStore:
             )
             conn.commit()
         return cursor.rowcount
+
+    def close(self) -> None:
+        """Close the underlying SQLite connection if open.
+
+        After calling this method the instance should no longer be used.
+        Subsequent calls to :meth:`close` are safe (no-op).
+        """
+        if self._conn is not None:
+            self._conn.close()
+            self._conn = None
