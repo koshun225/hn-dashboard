@@ -24,6 +24,7 @@ from hn_dashboard.exceptions import (
     validation_exception_handler,
 )
 from hn_dashboard.api.routes.health import router as health_router
+from hn_dashboard.api.routes.search import router as search_router
 from hn_dashboard.api.routes.stats import router as stats_router
 from hn_dashboard.api.routes.trending import router as trending_router
 from hn_dashboard.lifespan import lifespan
@@ -62,3 +63,4 @@ app.add_exception_handler(Exception, general_exception_handler)
 app.include_router(health_router)
 app.include_router(stats_router)
 app.include_router(trending_router)
+app.include_router(search_router)
